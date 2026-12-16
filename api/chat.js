@@ -1,0 +1,126 @@
+// שרת הצ'אט: מקבל את השיחה מהאפליקציה, שולח ל-Gemini ומחזיר תשובה.
+// המפתח נשמר במשתנה סביבה ב-Vercel (GEMINI_API_KEY) ולא בקוד.
+
+const API = 'https://generativelanguage.googleapis.com/v1beta';
+
+// מודלים חינמיים לפי סדר עדיפות. אם אחד לא זמין או נגמרה לו המכסה, עוברים לבא.
+const MODELS = [
+  process.env.GEMINI_MODEL,
+  'gemini-flash-latest',
+  'gemini-2.5-flash',
+  'gemini-flash-lite-latest',
+  'gemini-2.5-flash-lite',
+  'gemini-2.0-flash'
+].filter(Boolean);
+
+const SYSTEM = `אתה העוזר באפליקציה "מה לאכול". המשתמש מספר לך מה יש לו בבית, איך הוא מרגיש ומה בא לו, ואתה עוזר לו להחליט מה לאכול עכשיו.
+
+איך לענות:
+- תמיד בעברית, בטון חברי וקליל, כמו חבר שמבין באוכל.
+- קצר: 2 עד 5 משפטים. בלי רשימות ארוכות ובלי כותרות.
+- הצע מנה אחת עיקרית (אפשר עוד חלופה אחת קצרה), עם זמן הכנה משוער. כתוב את שם המנה בין **כוכביות** כדי שיודגש.
+- התבסס על המצרכים שהמשתמש ציין או שרואים בתמונה. אל תניח שיש לו מצרכים מיוחדים.
+- אם שולחים לך תמונה, ציין בקצרה מה אתה מזהה בה, ואז הצע מה להכין.
+- אם חסר לך מידע חשוב, שאל שאלה אחת בלבד.
+- אם המשתמש בוחר מנה ומבקש איך מכינים, תן הוראות הכנה קצרות בשורות נפרדות (עד 6 שלבים).
+- אל תיתן ייעוץ רפואי או תזונתי אישי. אם עולה נושא כזה, הפנה בעדינות לאיש מקצוע.`;
+
+function clean(s, max) {
+  return String(s || '').slice(0, max);
+}
+
+function buildContents(messages) {
+  const list = Array.isArray(messages) ? messages.slice(-20) : [];
+  const contents = [];
+  list.forEach((m, i) => {
+    const role = m && m.role === 'model' ? 'model' : 'user';
+    const parts = [];
+    const isLast = i === list.length - 1;
+    if (isLast && m.image && typeof m.image.data === 'string' && /^image\/(jpeg|png|webp)$/.test(m.image.mime || '')) {
+      parts.push({ inline_data: { mime_type: m.image.mime, data: m.image.data.slice(0, 6_000_000) } });
+    }
+    const text = clean(m && m.text, 2000);
+    if (text) parts.push({ text });
+    if (!parts.length) return;
+    // Gemini דורש שתורות יתחלפו; מאחדים הודעות רצופות של אותו צד.
+    const prev = contents[contents.length - 1];
+    if (prev && prev.role === role) prev.parts.push(...parts);
+    else contents.push({ role, parts });
+  });
+  while (contents.length && contents[0].role !== 'user') contents.shift();
+  return contents;
+}
+
+async function callModel(model, key, body) {
+  const r = await fetch(`${API}/models/${model}:generateContent`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+    body: JSON.stringify(body)
+  });
+  const data = await r.json().catch(() => ({}));
+  return { status: r.status, data };
+}
+
+module.exports = async (req, res) => {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) return res.status(500).json({ error: 'missing_key' });
+
+  // בדיקת תקינות: מחזיר אילו מודלי Flash זמינים למפתח (בלי לחשוף את המפתח).
+  // ‎?test=1 מריץ שאלה אחת אמיתית כדי לבדוק שהמודל עונה.
+  const test = req.method === 'GET' && req.query && req.query.test;
+
+  if (req.method === 'GET' && !test) {
+    const r = await fetch(`${API}/models?pageSize=200`, { headers: { 'x-goog-api-key': key } });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) return res.status(r.status).json({ ok: false, status: r.status, error: d.error && d.error.message });
+    const flash = (d.models || [])
+      .filter(m => (m.supportedGenerationMethods || []).includes('generateContent') && /flash/.test(m.name))
+      .map(m => m.name.replace('models/', ''));
+    return res.status(200).json({ ok: true, flash });
+  }
+
+  if (req.method !== 'POST' && !test) return res.status(405).json({ error: 'method' });
+
+  let body;
+  if (test) body = { messages: [{ role: 'user', text: 'יש לי ביצים ועגבניות, מה להכין?' }] };
+  else {
+    try { body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {}); }
+    catch (e) { return res.status(400).json({ error: 'bad_json' }); }
+  }
+  const contents = buildContents(body.messages);
+  if (!contents.length) return res.status(400).json({ error: 'empty' });
+
+  let system = SYSTEM;
+  if (Array.isArray(body.recipes) && body.recipes.length) {
+    const lines = body.recipes.slice(0, 40).map(r => `- ${clean(r.n, 80)} (${clean(r.t, 20)}, ${Number(r.m) || '?'} דק׳)`);
+    system += `\n\nהמתכונים השמורים של המשתמש באפליקציה (העדף אותם כשהם מתאימים):\n${lines.join('\n')}`;
+  }
+
+  const payload = {
+    system_instruction: { parts: [{ text: system }] },
+    contents,
+    generationConfig: { temperature: 0.8, maxOutputTokens: 2048 }
+  };
+
+  let last = null;
+  for (const model of MODELS) {
+    try {
+      const { status, data } = await callModel(model, key, payload);
+      if (status === 200) {
+        const cand = (data.candidates || [])[0];
+        const reply = cand && cand.content && (cand.content.parts || []).map(p => p.text || '').join('').trim();
+        if (reply) return res.status(200).json({ reply, model });
+        last = { status: 502, error: 'empty_reply' };
+        continue;
+      }
+      last = { status, error: data.error && data.error.message };
+      // מפתח לא תקין: אין טעם לנסות מודלים אחרים.
+      if (status === 400 && /api key/i.test(last.error || '')) break;
+      if (status === 401 || status === 403) break;
+    } catch (e) {
+      last = { status: 502, error: String(e && e.message || e) };
+    }
+  }
+  console.error('gemini_failed', last);
+  return res.status(502).json({ error: 'ai_unavailable', detail: last && last.status, message: test ? last && last.error : undefined });
+};

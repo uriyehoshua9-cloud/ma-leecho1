@@ -50,6 +50,16 @@ h1{font-size:24px;font-weight:600;letter-spacing:-.02em;margin:0;line-height:1.1
 .send{flex-shrink:0;width:44px;height:44px;border-radius:999px;border:none;background:var(--sendBg);color:var(--sendFg);cursor:pointer;display:flex;align-items:center;justify-content:center}
 .send svg{width:20px;height:20px}
 .save{background:var(--warm);color:var(--surf);border:none}
+.bub.err{align-self:flex-end;background:transparent;border:0.5px dashed var(--warm);color:var(--warm)}
+.typing{display:flex;gap:5px;align-items:center;min-height:38px}
+.typing span{width:7px;height:7px;border-radius:50%;background:var(--sec);animation:dot 1.2s infinite ease-in-out}
+.typing span:nth-child(2){animation-delay:.15s}
+.typing span:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+@media(prefers-reduced-motion:reduce){.typing span{animation:none;opacity:.6}}
+.send:disabled{cursor:default}
+[hidden]{display:none!important}
+.app{padding-top:env(safe-area-inset-top,0px)}
 </style>
 </head>
 <body>
@@ -89,49 +99,104 @@ h1{font-size:24px;font-weight:600;letter-spacing:-.02em;margin:0;line-height:1.1
 <script>
 {
 const DEF=[
- {e:'🍗',n:'עוף בגריל וברוקולי',m:20,t:'קליל',k:['עוף','ברוקולי','קל','קליל']},
- {e:'🍝',n:'פסטה פטריות',m:30,t:'מפנק',k:['פסטה','פטריות','מפנק','שמנת']},
- {e:'🥗',n:'סלט קינואה',m:15,t:'בריא',k:['סלט','בריא','קינואה','אבוקדו','ירקות']},
- {e:'🍳',n:'שקשוקה',m:25,t:'מהיר',k:['ביצים','ביצה','שקשוקה','עגבניות','מהיר']}
+ {e:'🍗',n:'עוף בגריל וברוקולי',m:20,t:'קליל'},
+ {e:'🍝',n:'פסטה פטריות',m:30,t:'מפנק'},
+ {e:'🥗',n:'סלט קינואה',m:15,t:'בריא'},
+ {e:'🍳',n:'שקשוקה',m:25,t:'מהיר'}
 ];
 const WARM=['מפנק','מהיר'];
+const HELLO='היי! ספר לי מה יש לך בבית ומה בא לך עכשיו, או צלם את המקרר ואגיד לך מה אפשר להכין.';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
 const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v||d}catch(e){return d}};
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let recipes=load('mle-recipes',DEF.slice());
-let log=load('mle-chat',[]);
-const chat=$('chat'),grid=$('grid'),inp=$('inp');
+let log=load('mle-chat2',[]);
+let busy=false;
+const chat=$('chat'),grid=$('grid'),inp=$('inp'),sendBtn=$('send');
 
 function draw(){
  grid.innerHTML=recipes.map((r,i)=>'<button type="button" class="rcard" data-i="'+i+'"><span class="rimg">'+esc(r.e)+'</span><span class="rbody"><span class="tag'+(WARM.includes(r.t)?' w':'')+'">'+esc(r.t)+'</span><span class="rt">'+esc(r.n)+'</span><span class="rm">⏱ '+(+r.m)+' דק׳</span></span></button>').join('');
 }
-function paint(m){const b=document.createElement('div');b.className='bub '+m.w;b.innerHTML=m.h;chat.appendChild(b);chat.scrollTop=chat.scrollHeight}
-function say(h,w,keep){const m={h,w};paint(m);if(keep!==false){log.push(m);store('mle-chat',log.slice(-60))}}
-function bot(h){setTimeout(()=>say(h,'b'),550)}
-function pick(t){const hit=recipes.filter(r=>(r.k||[]).some(k=>t.includes(k)));const l=hit.length?hit:recipes;return l[Math.floor(Math.random()*l.length)]}
-function sug(r){return 'מה דעתך על '+esc(r.e)+' <b>'+esc(r.n)+'</b>? בערך '+(+r.m)+' דקות, '+esc(r.t)+'.'}
+function bubble(cls,html){const b=document.createElement('div');b.className='bub '+cls;b.innerHTML=html;chat.appendChild(b);chat.scrollTop=chat.scrollHeight;return b}
+function paint(m){return bubble(m.w,(m.img?'<img src="'+m.img+'" alt="התמונה שהעלית">':'')+fmt(m.t||''))}
+function add(m,keep){paint(m);if(keep!==false){log.push({w:m.w,t:m.t});store('mle-chat2',log.slice(-60))}}
+function setBusy(on){busy=on;sendBtn.disabled=on;sendBtn.style.opacity=on?.5:1}
+
+async function ask(image){
+ if(busy)return;
+ setBusy(true);
+ const wait=bubble('b typing','<span></span><span></span><span></span>');
+ const history=log.filter(m=>m.t).map(m=>({role:m.w==='u'?'user':'model',text:m.t}));
+ if(image&&history.length)history[history.length-1].image=image;
+ try{
+  const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:history,recipes:recipes.map(({n,m,t})=>({n,m,t}))})});
+  const d=await r.json().catch(()=>({}));
+  wait.remove();
+  if(r.ok&&d.reply)add({w:'b',t:d.reply});
+  else bubble('b err',r.status===502?'העוזר עמוס כרגע. נסה שוב בעוד דקה.':'משהו השתבש. נסה שוב.');
+ }catch(e){
+  wait.remove();
+  bubble('b err','אין חיבור לאינטרנט. נסה שוב כשתתחבר.');
+ }
+ setBusy(false);
+}
+function send(){
+ const t=inp.value.trim();
+ if(!t||busy)return;
+ inp.value='';
+ add({w:'u',t});
+ ask();
+}
+function shrink(file){
+ return new Promise((ok,bad)=>{
+  const url=URL.createObjectURL(file);
+  const im=new Image();
+  im.onload=()=>{
+   const s=Math.min(1,1024/Math.max(im.width,im.height));
+   const c=document.createElement('canvas');
+   c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
+   c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+   URL.revokeObjectURL(url);
+   ok(c.toDataURL('image/jpeg',0.82));
+  };
+  im.onerror=()=>{URL.revokeObjectURL(url);bad()};
+  im.src=url;
+ });
+}
 function open(panel,btn,on){panel.hidden=!on;btn.setAttribute('aria-expanded',on?'true':'false')}
 function start(){
  chat.innerHTML='';
- if(!log.length){say('יש לי עוף וברוקולי, בא לי משהו קל','u');say('עוף בגריל עם ברוקולי מאודה ולימון. קליל ומהיר.','b')}
+ if(!log.length)add({w:'b',t:HELLO});
  else log.forEach(paint);
 }
-function send(){const t=inp.value.trim();if(!t)return;say(esc(t),'u');inp.value='';bot(sug(pick(t)))}
 
-$('send').addEventListener('click',send);
+sendBtn.addEventListener('click',send);
 inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();send()}});
-$('bPhoto').addEventListener('click',()=>$('fPhoto').click());
-$('fPhoto').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{say('<img src="'+rd.result+'" alt="התמונה שהעלית">','u',false);bot('קיבלתי את התמונה. בגרסה האמיתית אזהה מה יש בה. בינתיים: '+sug(pick('')))};rd.readAsDataURL(f);e.target.value=''});
+$('bPhoto').addEventListener('click',()=>{if(!busy)$('fPhoto').click()});
+$('fPhoto').addEventListener('change',async e=>{
+ const f=e.target.files[0];e.target.value='';
+ if(!f)return;
+ try{
+  const dataUrl=await shrink(f);
+  const caption=inp.value.trim();inp.value='';
+  const t=caption||'מה אפשר להכין מזה?';
+  paint({w:'u',t,img:dataUrl});
+  log.push({w:'u',t:t+' [צירפתי תמונה]'});store('mle-chat2',log.slice(-60));
+  await ask({mime:'image/jpeg',data:dataUrl.split(',')[1]});
+ }catch(err){bubble('b err','לא הצלחתי לקרוא את התמונה. נסה תמונה אחרת.')}
+});
 $('bRec').addEventListener('click',()=>{const on=$('pRec').hidden;open($('pRec'),$('bRec'),on);if(on)open($('pUp'),$('bUp'),false)});
 $('bUp').addEventListener('click',()=>{const on=$('pUp').hidden;open($('pUp'),$('bUp'),on);if(on){open($('pRec'),$('bRec'),false);$('uName').focus()}});
 $('uCancel').addEventListener('click',()=>open($('pUp'),$('bUp'),false));
 $('pUp').addEventListener('submit',e=>{e.preventDefault();const n=$('uName').value.trim();if(!n){$('uName').focus();return}
- const r={e:$('uEm').value,n,m:parseInt($('uMin').value,10)||20,t:$('uTag').value,k:n.split(/\s+/)};
+ const r={e:$('uEm').value,n,m:parseInt($('uMin').value,10)||20,t:$('uTag').value};
  recipes.push(r);store('mle-recipes',recipes);draw();$('uName').value='';$('uMin').value='';
- open($('pUp'),$('bUp'),false);open($('pRec'),$('bRec'),true);say('הוספתי את '+esc(r.e)+' <b>'+esc(n)+'</b> לרשימת המתכונים.','b')});
-grid.addEventListener('click',e=>{const c=e.target.closest('.rcard');if(!c)return;const r=recipes[+c.dataset.i];open($('pRec'),$('bRec'),false);say('בחרתי: '+esc(r.e)+' '+esc(r.n),'u');bot('בחירה טובה! '+(+r.m)+' דקות ואוכלים. בתאבון 🙂')});
-$('reset').addEventListener('click',()=>{log=[];store('mle-chat',log);start()});
+ open($('pUp'),$('bUp'),false);open($('pRec'),$('bRec'),true);
+ bubble('b','הוספתי את '+esc(r.e)+' <b>'+esc(n)+'</b> לרשימת המתכונים. מעכשיו אתחשב בו בהצעות.')});
+grid.addEventListener('click',e=>{const c=e.target.closest('.rcard');if(!c||busy)return;const r=recipes[+c.dataset.i];open($('pRec'),$('bRec'),false);add({w:'u',t:'בחרתי '+r.n+'. איך מכינים?'});ask()});
+$('reset').addEventListener('click',()=>{if(busy)return;log=[];store('mle-chat2',log);start()});
 
 draw();start();
 }
