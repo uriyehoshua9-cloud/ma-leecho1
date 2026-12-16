@@ -50,6 +50,7 @@ h1{font-size:24px;font-weight:600;letter-spacing:-.02em;margin:0;line-height:1.1
 .send{flex-shrink:0;width:44px;height:44px;border-radius:999px;border:none;background:var(--sendBg);color:var(--sendFg);cursor:pointer;display:flex;align-items:center;justify-content:center}
 .send svg{width:20px;height:20px}
 .save{background:var(--warm);color:var(--surf);border:none}
+.bub.note{align-self:flex-end;background:var(--tagA);color:var(--acc);border:none;font-size:14px}
 .bub.err{align-self:flex-end;background:transparent;border:0.5px dashed var(--warm);color:var(--warm)}
 .typing{display:flex;gap:5px;align-items:center;min-height:38px}
 .typing span{width:7px;height:7px;border-radius:50%;background:var(--sec);animation:dot 1.2s infinite ease-in-out}
@@ -122,6 +123,23 @@ function draw(){
 function bubble(cls,html){const b=document.createElement('div');b.className='bub '+cls;b.innerHTML=html;chat.appendChild(b);chat.scrollTop=chat.scrollHeight;return b}
 function paint(m){return bubble(m.w,(m.img?'<img src="'+m.img+'" alt="התמונה שהעלית">':'')+fmt(m.t||''))}
 function add(m,keep){paint(m);if(keep!==false){log.push({w:m.w,t:m.t});store('mle-chat2',log.slice(-60))}}
+const TAGS=['קליל','בריא','מפנק','מהיר'];
+function takeSave(reply){
+ const re=/\[\[\s*שמור\s*:([^\]]*)\]\]/;
+ const m=reply.match(re);
+ const text=reply.replace(/\n?\[\[\s*שמור\s*:[^\]]*\]\]/g,'').trim();
+ if(!m)return{text};
+ const p=m[1].split('|').map(x=>x.trim());
+ const n=(p[0]||'').slice(0,60);
+ if(!n)return{text};
+ const e=p[3]&&[...p[3]].length<=4?p[3]:'🍲';
+ return{text,r:{e,n,m:parseInt(p[1],10)||20,t:TAGS.includes(p[2])?p[2]:'קליל'}};
+}
+function saveRecipe(r){
+ if(recipes.some(x=>x.n===r.n)){bubble('b note','<b>'+esc(r.n)+'</b> כבר נמצא ברשימת המתכונים שלך.');return}
+ recipes.push(r);store('mle-recipes',recipes);draw();
+ bubble('b note','נשמר במתכונים: '+esc(r.e)+' <b>'+esc(r.n)+'</b> · '+(+r.m)+' דק׳');
+}
 function setBusy(on){busy=on;sendBtn.disabled=on;sendBtn.style.opacity=on?.5:1}
 
 async function ask(image){
@@ -134,7 +152,7 @@ async function ask(image){
   const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:history,recipes:recipes.map(({n,m,t})=>({n,m,t}))})});
   const d=await r.json().catch(()=>({}));
   wait.remove();
-  if(r.ok&&d.reply)add({w:'b',t:d.reply});
+  if(r.ok&&d.reply){const x=takeSave(d.reply);add({w:'b',t:x.text});if(x.r)saveRecipe(x.r)}
   else bubble('b err',r.status===502?'העוזר עמוס כרגע. נסה שוב בעוד דקה.':'משהו השתבש. נסה שוב.');
  }catch(e){
   wait.remove();
