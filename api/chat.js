@@ -3,14 +3,12 @@
 
 const API = 'https://generativelanguage.googleapis.com/v1beta';
 
-// מודלים חינמיים לפי סדר עדיפות. אם אחד לא זמין או נגמרה לו המכסה, עוברים לבא.
+// מודלים חינמיים לפי סדר עדיפות. אם אחד לא זמין, עמוס או איטי מדי, עוברים לבא.
+// הדגם הקל ראשון: בבדיקה הוא ענה תוך שנייה, כשהדגם הרגיל היה עמוס ולקח עד 90 שניות.
 const MODELS = [
   process.env.GEMINI_MODEL,
-  'gemini-flash-latest',
-  'gemini-2.5-flash',
   'gemini-flash-lite-latest',
-  'gemini-2.5-flash-lite',
-  'gemini-2.0-flash'
+  'gemini-flash-latest'
 ].filter(Boolean);
 
 const SYSTEM = `אתה העוזר באפליקציה "מה לאכול". המשתמש מספר לך מה יש לו בבית, איך הוא מרגיש ומה בא לו, ואתה עוזר לו להחליט מה לאכול עכשיו.
@@ -64,14 +62,26 @@ function buildContents(messages) {
   return contents;
 }
 
+// כל ניסיון מוגבל בזמן, כדי שמודל עמוס לא ישאיר את המשתמש לחכות.
+const TIMEOUT_MS = 15000;
+
 async function callModel(model, key, body) {
-  const r = await fetch(`${API}/models/${model}:generateContent`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-    body: JSON.stringify(body)
-  });
-  const data = await r.json().catch(() => ({}));
-  return { status: r.status, data };
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  try {
+    const r = await fetch(`${API}/models/${model}:generateContent`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify(body),
+      signal: ctrl.signal
+    });
+    const data = await r.json().catch(() => ({}));
+    return { status: r.status, data };
+  } catch (e) {
+    return { status: 504, data: { error: { message: ctrl.signal.aborted ? `timeout after ${TIMEOUT_MS}ms` : String(e && e.message || e) } } };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 module.exports = async (req, res) => {
@@ -130,13 +140,14 @@ module.exports = async (req, res) => {
   };
 
   let last = null;
+  const started = Date.now();
   for (const model of MODELS) {
     try {
       const { status, data } = await callModel(model, key, payload);
       if (status === 200) {
         const cand = (data.candidates || [])[0];
         const reply = cand && cand.content && (cand.content.parts || []).map(p => p.text || '').join('').trim();
-        if (reply) return res.status(200).json({ reply, model });
+        if (reply) return res.status(200).json({ reply, model, ms: Date.now() - started });
         last = { status: 502, error: 'empty_reply' };
         continue;
       }
