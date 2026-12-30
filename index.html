@@ -2,47 +2,62 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#F6F0E4" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1A1713" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8D%B2%3C/text%3E%3C/svg%3E">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<meta name="apple-mobile-web-app-title" content="מה לאכול">
 <title>מה לאכול</title>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#F6F0E4,#1A1713);--surf:light-dark(#FFFCF6,#24201B);--ink:light-dark(#2B2620,#F2EBDD);--sec:light-dark(#6E655A,#A89E8F);--line:light-dark(#E2D8C6,#3A342C);--bb:light-dark(#CFC3AE,#4A4339);--acc:light-dark(#0F6E56,#5DCAA5);--warm:light-dark(#C4552C,#F0997B);--ub:light-dark(#EDE4D3,#302A23);--tagA:light-dark(#E3EFE9,#1E3129);--tagW:light-dark(#F5E3D8,#33231A);--ph:light-dark(#9A8F7F,#7D7466);--sendBg:light-dark(#2B2620,#F2EBDD);--sendFg:light-dark(#FFFCF6,#1A1713)}
+:root{color-scheme:light dark;--bg:light-dark(#F6F0E4,#1A1713);--surf:light-dark(#FFFCF6,#24201B);--ink:light-dark(#2B2620,#F2EBDD);--sec:light-dark(#6E655A,#A89E8F);--line:light-dark(#E2D8C6,#3A342C);--bb:light-dark(#CFC3AE,#4A4339);--acc:light-dark(#0F6E56,#5DCAA5);--warm:light-dark(#C4552C,#F0997B);--ub:light-dark(#EDE4D3,#302A23);--tagA:light-dark(#E3EFE9,#1E3129);--tagW:light-dark(#F5E3D8,#33231A);--ph:light-dark(#7A7062,#948A7B);--sendBg:light-dark(#2B2620,#F2EBDD);--sendFg:light-dark(#FFFCF6,#1A1713);--ease-out:cubic-bezier(0.23,1,0.32,1);--ease-drawer:cubic-bezier(0.32,0.72,0,1)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+body{overscroll-behavior:none}
+button{touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform 160ms var(--ease-out),background-color 160ms ease,opacity 160ms ease}
+button:active{transform:scale(0.97)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;overflow-x:clip}
-.app{direction:rtl;max-width:560px;margin:0 auto;height:100%;display:flex;flex-direction:column;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-header{padding-block:18px 12px;border-bottom:0.5px solid var(--line);display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.app{direction:rtl;max-width:560px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{padding-block:18px 12px;border-bottom:0.5px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}
 h1{font-size:24px;font-weight:600;letter-spacing:-.02em;margin:0;line-height:1.1}
 .sub{font-size:13px;color:var(--sec);margin:0}
-.reset{font:inherit;font-size:13px;color:var(--sec);background:none;border:none;cursor:pointer;padding:6px}
-.chat{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-block:16px}
+.reset{font:inherit;font-size:14px;color:var(--sec);background:none;border:none;border-radius:10px;cursor:pointer;padding:6px 10px;min-height:40px}
+.reset:active,.reset[aria-expanded=true]{background:var(--ub);color:var(--ink)}
+.chat{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-block:16px;overscroll-behavior:contain;scrollbar-width:thin}
 .bub{border-radius:14px;padding:9px 13px;font-size:15px;max-width:85%;margin:0;line-height:1.5;overflow-wrap:anywhere}
-.bub.u{align-self:flex-start;background:var(--ub)}
-.bub.b{align-self:flex-end;background:var(--surf);border:0.5px solid var(--line)}
+.bub.u{align-self:flex-start;background:var(--ub);border-start-start-radius:5px}
+.bub.new{transition:opacity 250ms var(--ease-out),transform 250ms var(--ease-out)}
+@starting-style{.bub.new{opacity:0;transform:translateY(8px)}}
+.tips{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-start}
+.tip{font:inherit;font-size:14px;min-height:40px;padding:8px 14px;border-radius:999px;border:0.5px solid var(--bb);background:transparent;color:var(--ink);cursor:pointer}
+.tip:active{background:var(--ub)}
+.bub.b{align-self:flex-end;background:var(--surf);border:0.5px solid var(--line);border-end-end-radius:5px}
 .bub img{display:block;max-width:180px;border-radius:10px}
-.dock{border-top:0.5px solid var(--line);padding-block:10px max(12px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}
+.dock{position:relative;border-top:0.5px solid var(--line);padding-block:10px max(12px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}
 .btns{display:flex;gap:6px;flex-wrap:wrap}
-.btn{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13px;padding:8px 12px;min-height:38px;border-radius:10px;background:transparent;color:var(--ink);border:0.5px solid var(--bb);cursor:pointer;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13px;padding:8px 12px;min-height:40px;border-radius:10px;background:transparent;color:var(--ink);border:0.5px solid var(--bb);cursor:pointer;white-space:nowrap}
 .btn svg{width:16px;height:16px}
 .btn.acc{color:var(--acc);border:1.5px solid var(--acc)}
 .btn.warm{color:var(--warm);border:1.5px solid var(--warm)}
-.btn[aria-expanded=true]{background:var(--surf)}
-.btn:focus-visible,.inp:focus-visible,.fld:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.panel{display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow-y:auto}
+.btn:active,.btn[aria-expanded=true]{background:var(--ub)}
+.save:active{background:var(--warm)}
+@media(hover:hover) and (pointer:fine){.btn:hover,.tip:hover,.reset:hover{background:var(--ub)}.btn.save:hover{background:var(--warm)}}
+.btn:focus-visible,.tip:focus-visible,.reset:focus-visible,.x:focus-visible,.send:focus-visible,.rcard:focus-visible,.inp:focus-visible,.fld:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+/* גיליון שעולה מעל שדה ההקלדה. מכסה את השיחה ולא דוחף אותה, ואפשר לקטוע אותו באמצע תנועה. */
+.sheet{position:absolute;inset-inline:0;bottom:calc(100% + 8px);z-index:2;max-height:min(60dvh,520px);overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px;padding:14px;margin:0;border-radius:16px;background:var(--surf);border:0.5px solid var(--line);box-shadow:0 8px 28px rgb(43 38 32/.14);transform-origin:50% 100%;opacity:0;visibility:hidden;transform:translateY(12px) scale(0.98);transition:transform 200ms var(--ease-out),opacity 200ms var(--ease-out),visibility 200ms}
+.sheet[data-open]{opacity:1;visibility:visible;transform:none;transition:transform 250ms var(--ease-drawer),opacity 250ms var(--ease-out),visibility 0s}
 .hint{font-size:13px;color:var(--sec);margin:0}
 .rgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.rcard{border-radius:12px;overflow:hidden;display:flex;flex-direction:column;background:var(--surf);border:0.5px solid var(--line);cursor:pointer;text-align:right;font:inherit;color:inherit;padding:0}
+.rcard{border-radius:12px;overflow:hidden;display:flex;flex-direction:column;background:var(--bg);border:0.5px solid var(--line);cursor:pointer;text-align:right;font:inherit;color:inherit;padding:0}
 .rimg{height:64px;display:flex;align-items:center;justify-content:center;font-size:26px;background:var(--ub);width:100%}
 .rbody{padding:8px 10px;display:flex;flex-direction:column;gap:3px}
 .rt{font-size:14px;font-weight:600;margin:0}
-.rm{font-size:13px;margin:0;color:var(--sec)}
+.rm{font-size:13px;margin:0;color:var(--sec);font-variant-numeric:tabular-nums}
 .tag{font-size:12px;padding:2px 9px;border-radius:999px;width:fit-content;background:var(--tagA);color:var(--acc)}
 .tag.w{background:var(--tagW);color:var(--warm)}
-.form{background:var(--surf);border:0.5px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
 .frow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .inp,.fld{width:100%;border-radius:10px;padding:10px 12px;font:inherit;font-size:16px;background:var(--surf);color:var(--ink);border:0.5px solid var(--line)}
 .inp::placeholder,.fld::placeholder{color:var(--ph)}
@@ -57,7 +72,7 @@ h1{font-size:24px;font-weight:600;letter-spacing:-.02em;margin:0;line-height:1.1
 .item{display:flex;align-items:center;gap:8px;font-size:14px}
 .item>span{flex:1;overflow-wrap:anywhere}
 .item small{color:var(--sec);font-size:13px}
-.x{font:inherit;font-size:18px;line-height:1;width:36px;height:36px;color:var(--sec);background:none;border:none;cursor:pointer;flex-shrink:0}
+.x{font:inherit;font-size:18px;line-height:1;width:40px;height:40px;color:var(--sec);background:none;border:none;cursor:pointer;flex-shrink:0}
 .row .btn{flex-shrink:0}
 .code{font-size:22px;font-weight:600;letter-spacing:.12em;direction:ltr;user-select:all}
 .bub.note{align-self:flex-end;background:var(--tagA);color:var(--acc);border:none;font-size:14px}
@@ -67,9 +82,16 @@ h1{font-size:24px;font-weight:600;letter-spacing:-.02em;margin:0;line-height:1.1
 .typing span:nth-child(2){animation-delay:.15s}
 .typing span:nth-child(3){animation-delay:.3s}
 @keyframes dot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
-@media(prefers-reduced-motion:reduce){.typing span{animation:none;opacity:.6}}
+@media(prefers-reduced-motion:reduce){
+.typing span{animation:none;opacity:.6}
+button:active{transform:none}
+.sheet,.sheet[data-open]{transform:none}
+.bub.new{transform:none}
+@starting-style{.bub.new{opacity:0;transform:none}}
+}
 .send:disabled{cursor:default}
 [hidden]{display:none!important}
+@media(max-width:359px){h1{font-size:19px}.reset{padding-inline:6px}.btn{padding-inline:8px;gap:4px;font-size:12.5px}}
 .app{padding-top:env(safe-area-inset-top,0px)}
 </style>
 </head>
@@ -81,26 +103,26 @@ h1{font-size:24px;font-weight:600;letter-spacing:-.02em;margin:0;line-height:1.1
   </header>
   <div class="chat" id="chat" aria-live="polite"></div>
   <div class="dock">
-    <div class="panel" id="pRec" hidden>
+    <div class="sheet" id="pRec" role="region" aria-label="מתכונים" inert>
       <p class="hint">לחץ על מתכון כדי לבחור בו</p>
       <div class="rgrid" id="grid"></div>
     </div>
-    <div class="panel" id="pMe" hidden>
+    <div class="sheet" id="pMe" role="region" aria-label="שלי" inert>
       <section class="sect"><h2>מה אכלתי לאחרונה</h2><div id="meals"></div></section>
       <section class="sect"><h2>מה הבוט זוכר עליי</h2><div id="facts"></div></section>
       <section class="sect"><h2>מכשיר נוסף</h2>
         <p class="hint" id="pairMsg">כדי לראות את הכל גם במכשיר אחר, הצג כאן קוד והקלד אותו שם.</p>
-        <div class="row"><button class="btn" type="button" id="pairShow">הצג קוד</button><input class="fld" id="pairIn" placeholder="קוד ממכשיר אחר" autocomplete="off" autocapitalize="characters" maxlength="12"><button class="btn acc" type="button" id="pairGo">חבר</button></div></section>
+        <div class="row"><button class="btn" type="button" id="pairShow">הצג קוד</button><input class="fld" id="pairIn" placeholder="קוד ממכשיר אחר" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="12"><button class="btn acc" type="button" id="pairGo">חבר</button></div></section>
       <section class="sect"><h2>הנתונים שלי</h2>
         <p class="hint">השיחות, המתכונים והארוחות נשמרים בענן בלי שם ובלי מייל. תמונות לא נשמרות.</p>
         <div class="btns"><button class="btn warm" type="button" id="wipe">מחק הכל</button></div></section>
     </div>
-    <form class="form" id="pUp" hidden>
+    <form class="sheet" id="pUp" aria-label="העלאת מתכון" inert>
       <input class="fld" id="uName" maxlength="60" placeholder="שם המתכון" autocomplete="off">
       <div class="frow">
-        <input class="fld" id="uMin" type="number" min="1" placeholder="דקות">
-        <select class="fld" id="uTag"><option>קליל</option><option>בריא</option><option>מפנק</option><option>מהיר</option></select>
-        <select class="fld" id="uEm"><option>🍲</option><option>🍗</option><option>🍝</option><option>🥗</option><option>🍳</option><option>🍕</option><option>🥙</option><option>🍰</option></select>
+        <input class="fld" id="uMin" type="number" inputmode="numeric" aria-label="דקות" min="1" placeholder="דקות">
+        <select class="fld" id="uTag" aria-label="סוג"><option>קליל</option><option>בריא</option><option>מפנק</option><option>מהיר</option></select>
+        <select class="fld" id="uEm" aria-label="אימוג'י"><option>🍲</option><option>🍗</option><option>🍝</option><option>🥗</option><option>🍳</option><option>🍕</option><option>🥙</option><option>🍰</option></select>
       </div>
       <div class="btns"><button class="btn save" type="submit">שמור מתכון</button><button class="btn" type="button" id="uCancel">ביטול</button></div>
     </form>
@@ -111,7 +133,7 @@ h1{font-size:24px;font-weight:600;letter-spacing:-.02em;margin:0;line-height:1.1
     </div>
     <input type="file" id="fPhoto" accept="image/*" hidden>
     <div class="row">
-      <input class="inp" id="inp" placeholder="מה בא לך לאכול היום?" autocomplete="off">
+      <input class="inp" id="inp" aria-label="הודעה" placeholder="מה בא לך לאכול היום?" autocomplete="off" enterkeyhint="send">
       <button class="send" id="send" type="button" aria-label="שלח"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
     </div>
   </div>
@@ -127,6 +149,7 @@ const DEF=[
 ];
 const WARM=['מפנק','מהיר'];
 const HELLO='היי! ספר לי מה יש לך בבית ומה בא לך עכשיו, או צלם את המקרר ואגיד לך מה אפשר להכין.';
+const TIPS=['משהו מהיר וקל','יש לי ביצים וירקות','בא לי משהו מפנק'];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
@@ -140,7 +163,16 @@ const chat=$('chat'),grid=$('grid'),inp=$('inp'),sendBtn=$('send');
 function draw(){
  grid.innerHTML=recipes.map((r,i)=>'<button type="button" class="rcard" data-i="'+i+'"><span class="rimg">'+esc(r.e)+'</span><span class="rbody"><span class="tag'+(WARM.includes(r.t)?' w':'')+'">'+esc(r.t)+'</span><span class="rt">'+esc(r.n)+'</span><span class="rm">⏱ '+(+r.m)+' דק׳</span></span></button>').join('');
 }
-function bubble(cls,html){const b=document.createElement('div');b.className='bub '+cls;b.innerHTML=html;chat.appendChild(b);chat.scrollTop=chat.scrollHeight;return b}
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+let live=false; // היסטוריה נטענת בלי תנועה. רק הודעות חדשות נכנסות בעדינות.
+function bubble(cls,html){
+ const tips=$('tips');if(tips&&live)tips.remove();
+ const b=document.createElement('div');b.className='bub '+cls+(live?' new':'');b.innerHTML=html;chat.appendChild(b);
+ // תשובה ארוכה: עוצרים בתחילתה ולא קופצים לסוף.
+ const top=Math.min(chat.scrollHeight-chat.clientHeight,b.offsetTop-chat.offsetTop-16);
+ chat.scrollTo({top,behavior:live&&!calm.matches?'smooth':'auto'});
+ return b;
+}
 function paint(m){return bubble(m.w,(m.img?'<img src="'+m.img+'" alt="התמונה שהעלית">':'')+fmt(m.t||''))}
 function keep(m){touched=true;log.push({w:m.w,t:m.t});store('mle-chat2',log.slice(-60));push('app_add_message',{p_role:m.w==='u'?'user':'model',p_body:m.t})}
 function add(m){paint(m);keep(m)}
@@ -206,7 +238,7 @@ async function sync(){
  }catch(e){console.warn('sync',e.message)}
 }
 const ago=at=>{const a=new Date(at),b=new Date();a.setHours(0,0,0,0);b.setHours(0,0,0,0);return Math.round((b-a)/864e5)};
-const agoText=at=>{const n=ago(at);return n<=0?'היום':n===1?'אתמול':n===2?'שלשום':'לפני '+n+' ימים'};
+const agoText=at=>{const n=ago(at);return n<=0?'היום':n===1?'אתמול':n===2?'שלשום':n<=7?'לפני '+n+' ימים':new Date(at).toLocaleDateString('he-IL',{day:'numeric',month:'long'})};
 function drawMe(){
  $('meals').innerHTML=meals.length?meals.slice(0,10).map(m=>'<div class="item"><span>'+esc(m.e)+' '+esc(m.n)+' <small>'+agoText(m.at)+(m.liked===true?' · אהבתי':m.liked===false?' · לא אהבתי':'')+(m.note?' · '+esc(m.note):'')+'</small></span><button class="x" type="button" data-k="meal" data-id="'+esc(m.id)+'" aria-label="מחק את '+esc(m.n)+'">×</button></div>').join(''):'<p class="hint">כשתבחר מנה בשיחה, היא תופיע כאן.</p>';
  $('facts').innerHTML=facts.length?facts.map(f=>'<div class="item"><span>'+esc(f.t)+'</span><button class="x" type="button" data-k="fact" data-id="'+esc(f.id)+'" aria-label="שכח: '+esc(f.t)+'">×</button></div>').join(''):'<p class="hint">ספר לבוט מה אתה אוהב, לא אוהב או לא יכול לאכול, והוא יזכור.</p>';
@@ -259,7 +291,7 @@ async function ask(image){
 function send(){
  const t=inp.value.trim();
  if(!t||busy)return;
- inp.value='';
+ inp.value='';toggle();
  add({w:'u',t});
  ask();
 }
@@ -279,14 +311,19 @@ function shrink(file){
   im.src=url;
  });
 }
-function open(panel,btn,on){panel.hidden=!on;btn.setAttribute('aria-expanded',on?'true':'false')}
+const isOpen=p=>p.hasAttribute('data-open');
+function open(panel,btn,on){panel.toggleAttribute('data-open',on);panel.inert=!on;btn.setAttribute('aria-expanded',on?'true':'false')}
 function start(){
- chat.innerHTML='';
- if(!log.length)paint({w:'b',t:HELLO});
- else log.forEach(paint);
+ live=false;chat.innerHTML='';
+ if(!log.length){
+  paint({w:'b',t:HELLO});
+  chat.insertAdjacentHTML('beforeend','<div class="tips" id="tips">'+TIPS.map(t=>'<button type="button" class="tip">'+t+'</button>').join('')+'</div>');
+ }else log.forEach(paint);
+ live=true;
 }
 
 sendBtn.addEventListener('click',send);
+chat.addEventListener('click',e=>{const t=e.target.closest('.tip');if(!t||busy)return;inp.value=t.textContent;send()});
 inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();send()}});
 $('bPhoto').addEventListener('click',()=>{if(!busy)$('fPhoto').click()});
 $('fPhoto').addEventListener('change',async e=>{
@@ -302,9 +339,14 @@ $('fPhoto').addEventListener('change',async e=>{
  }catch(err){bubble('b err','לא הצלחתי לקרוא את התמונה. נסה תמונה אחרת.')}
 });
 const PANELS=[['pRec','bRec'],['pUp','bUp'],['pMe','bMe']];
-function toggle(id){PANELS.forEach(([p,b])=>open($(p),$(b),p===id&&$(p).hidden))}
+function toggle(id){PANELS.forEach(([p,b])=>open($(p),$(b),p===id&&!isOpen($(p))))}
 $('bRec').addEventListener('click',()=>toggle('pRec'));
-$('bUp').addEventListener('click',()=>{toggle('pUp');if(!$('pUp').hidden)$('uName').focus()});
+// לחיצה מחוץ לגיליון או Escape סוגרים אותו.
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.sheet,[aria-expanded]'))toggle()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const o=PANELS.find(([p])=>isOpen($(p)));if(o){toggle();$(o[1]).focus()}});
+// המקלדת בטלפון נשארת פתוחה אחרי שליחה.
+sendBtn.addEventListener('pointerdown',e=>e.preventDefault());
+$('bUp').addEventListener('click',()=>{toggle('pUp');if(isOpen($('pUp'))&&matchMedia('(pointer:fine)').matches)$('uName').focus()});
 $('bMe').addEventListener('click',()=>{resetWipe();drawMe();toggle('pMe')});
 $('pMe').addEventListener('click',e=>{const x=e.target.closest('.x');if(!x)return;const {k,id}=x.dataset;
  if(k==='meal'){meals=meals.filter(m=>m.id!==id);store('mle-meals',meals)}else{facts=facts.filter(f=>f.id!==id);store('mle-facts',facts)}
