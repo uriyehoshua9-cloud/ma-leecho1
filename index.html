@@ -189,11 +189,12 @@ async function sync(){
  try{
   let d=await rpc('app_load',{});
   ready=true;
-  if(d.fresh){
-   // פעם ראשונה: מעלים את מה שכבר נשמר בדפדפן.
+  if(d.fresh||!load('mle-synced',false)){
+   // פעם ראשונה: מעלים את מה שכבר נשמר בדפדפן. הסימון נשמר רק אחרי שהכל בתור, כדי שניתוק באמצע לא ימחק כלום.
    queue=[];
    push('app_save_recipes',{p_items:recipes.slice(0,200)});
    log.forEach(m=>push('app_add_message',{p_role:m.w==='u'?'user':'model',p_body:m.t}));
+   store('mle-synced',true);
    return;
   }
   if(queue.length){await flush();if(queue.length)return;d=await rpc('app_load',{})}
